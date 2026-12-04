@@ -10,6 +10,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from .authentication import CookieJWTAuthentication
 
@@ -86,4 +88,42 @@ class LogoutView(APIView):
         )
         response.delete_cookie("access_token", path="/", samesite="Lax")
         response.delete_cookie("refresh_token", path="/", samesite="Lax")
+        return response
+
+
+class TokenRefreshView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        raw_refresh = request.COOKIES.get("refresh_token")
+        if not raw_refresh:
+            return Response(
+                {"detail": "Refresh token missing"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        try:
+            refresh = RefreshToken(raw_refresh)
+            JWTAuthentication().get_user(refresh)
+        except (TokenError, AuthenticationFailed):
+            return Response(
+                {"detail": "Refresh token invalid"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        access = refresh.access_token
+
+        response = Response(
+            {"detail": "Token refreshed"},
+            status=status.HTTP_200_OK,
+        )
+        response.set_cookie(
+            key="access_token",
+            value=str(access),
+            max_age=int(access.lifetime.total_seconds()),
+            httponly=True,
+            secure=not settings.DEBUG,
+            samesite="Lax",
+        )
         return response
