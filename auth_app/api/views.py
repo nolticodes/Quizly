@@ -1,9 +1,53 @@
+from django.conf import settings
+from django.contrib.auth import authenticate
+
 from rest_framework.generics import CreateAPIView
+from rest_framework import serializers, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import AllowAny
 
-from .serializers import RegisterSerializer
+from .serializers import LoginSerializer, RegisterSerializer
 
 
 class RegisterView(CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
+
+
+class LoginView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+
+        if not serializer.is_valid():
+            return Response(
+                {"detail": "Benutzername und Passwort sind erforderlich."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = authenticate(request=request, **serializer.validated_data)
+        if user is None or not user.is_active:
+            return Response(
+                {"detail": "Benutzername oder Passwort ist falsch."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        refresh = RefreshToken.for_user(user)
+        access = refresh.access_token
+
+        response = Response({"detail": "Login erfolgreich."})
+        for name, token in (("access_token", access), ("refresh_token", refresh)):
+            response.set_cookie(
+                key=name,
+                value=str(token),
+                max_age=int(token.lifetime.total_seconds()),
+                httponly=True,
+                secure=not settings.DEBUG,
+                samesite="Lax",
+            )
+        return response
+
