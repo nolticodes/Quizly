@@ -7,6 +7,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.settings import api_settings
+
+from .authentication import CookieJWTAuthentication
 
 from .serializers import LoginSerializer, RegisterSerializer
 
@@ -51,3 +56,34 @@ class LoginView(APIView):
             )
         return response
 
+
+class LogoutView(APIView):
+    authentication_classes = [CookieJWTAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        raw_refresh = request.COOKIES.get("refresh_token")
+
+        if raw_refresh:
+            try:
+                refresh = RefreshToken(raw_refresh)
+            except TokenError:
+                # Der Refresh-Token ist bereits ungültig.
+                pass
+            else:
+                user_id = getattr(request.user, api_settings.USER_ID_FIELD)
+                if str(refresh[api_settings.USER_ID_CLAIM]) == str(user_id):
+                    refresh.blacklist()
+
+        response = Response(
+            {
+                "detail": (
+                    "Log-Out successfully! All Tokens will be deleted. "
+                    "Refresh token is now invalid."
+                )
+            },
+            status=status.HTTP_200_OK,
+        )
+        response.delete_cookie("access_token", path="/", samesite="Lax")
+        response.delete_cookie("refresh_token", path="/", samesite="Lax")
+        return response
