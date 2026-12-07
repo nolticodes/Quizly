@@ -46,3 +46,12 @@ class QuizSerializer(serializers.ModelSerializer):
             "id", "title", "description", "created_at", "updated_at",
             "video_url", "questions",
         )
+
+
+class QuestionListSerializer(QuestionSerializer):
+    class Meta(QuestionSerializer.Meta):
+        fields = ("id", "question_title", "question_options", "answer")
+
+
+class QuizListSerializer(QuizSerializer):
+    questions = QuestionListSerializer(many=True, read_only=True)
