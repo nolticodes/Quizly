@@ -6,12 +6,14 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.generics import RetrieveUpdateDestroyAPIView
 
 from auth_app.api.authentication import CookieJWTAuthentication
 
 from ..models import Question, Quiz
 from ..services import download_audio, generate_quiz, transcribe_audio
-from .serializers import QuizCreateSerializer, QuizListSerializer, QuizSerializer
+from .serializers import QuizCreateSerializer, QuizListSerializer, QuizSerializer, QuizUpdateSerializer
 
 
 class QuizListCreateView(APIView):
@@ -56,3 +58,31 @@ class QuizListCreateView(APIView):
         )
         serializer = QuizListSerializer(quizzes, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class QuizDetailView(RetrieveUpdateDestroyAPIView):
+    authentication_classes = [CookieJWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+    queryset = Quiz.objects.prefetch_related("questions")
+    serializer_class = QuizListSerializer
+
+    def get_object(self):
+        quiz = super().get_object()
+
+        if quiz.owner_id != self.request.user.pk:
+            raise PermissionDenied("Dieses Quiz gehört dir nicht.")
+
+        return quiz
+
+    def patch(self, request, *args, **kwargs):
+        quiz = self.get_object()
+        serializer = QuizUpdateSerializer(
+            quiz,
+            data=request.data,
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(self.get_serializer(quiz).data)
