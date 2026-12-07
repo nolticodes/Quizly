@@ -11,7 +11,7 @@ from auth_app.api.authentication import CookieJWTAuthentication
 
 from ..models import Question, Quiz
 from ..services import download_audio, generate_quiz, transcribe_audio
-from .serializers import QuizCreateSerializer, QuizSerializer
+from .serializers import QuizCreateSerializer, QuizListSerializer, QuizSerializer
 
 
 class QuizListCreateView(APIView):
@@ -47,3 +47,12 @@ class QuizListCreateView(APIView):
                 )
 
         return Response(QuizSerializer(quiz).data, status=status.HTTP_201_CREATED)
+
+    def get(self, request):
+        quizzes = (
+            Quiz.objects.filter(owner=request.user)
+            .prefetch_related("questions")
+            .order_by("-created_at", "-id")
+        )
+        serializer = QuizListSerializer(quizzes, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
