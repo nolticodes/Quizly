@@ -2,7 +2,10 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 
 
 class CookieJWTAuthentication(JWTAuthentication):
+    """Authenticate requests using the JWT in the access_token cookie."""
+
     def authenticate(self, request):
+        """Return the user and validated token, or None if the cookie is missing."""
         raw_token = request.COOKIES.get("access_token")
         if not raw_token:
             return None
