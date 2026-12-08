@@ -7,9 +7,12 @@ from ..models import Question, Quiz
 
 
 class QuizCreateSerializer(serializers.Serializer):
+    """Validate the YouTube URL submitted for quiz creation."""
+
     url = serializers.URLField(max_length=2048)
 
     def validate_url(self, value):
+        """Return a standard YouTube watch URL for a supported video link."""
         url = urlsplit(value)
         video_id = ""
 
@@ -29,7 +32,11 @@ class QuizCreateSerializer(serializers.Serializer):
 
 
 class QuestionSerializer(serializers.ModelSerializer):
+    """Serialize a quiz question with its answer options, answer, and timestamps."""
+
     class Meta:
+        """Define the fields included in the full question representation."""
+
         model = Question
         fields = (
             "id", "question_title", "question_options", "answer",
@@ -38,9 +45,13 @@ class QuestionSerializer(serializers.ModelSerializer):
 
 
 class QuizSerializer(serializers.ModelSerializer):
+    """Serialize a quiz with its metadata and nested questions."""
+
     questions = QuestionSerializer(many=True, read_only=True)
 
     class Meta:
+        """Define the quiz fields returned by the serializer."""
+
         model = Quiz
         fields = (
             "id", "title", "description", "created_at", "updated_at",
@@ -49,15 +60,25 @@ class QuizSerializer(serializers.ModelSerializer):
 
 
 class QuestionListSerializer(QuestionSerializer):
+    """Serialize a question without its timestamps."""
+
     class Meta(QuestionSerializer.Meta):
+        """Include the question ID, title, answer options, and correct answer."""
+
         fields = ("id", "question_title", "question_options", "answer")
 
 
 class QuizListSerializer(QuizSerializer):
+    """Serialize quizzes for list and detail responses without question timestamps."""
+
     questions = QuestionListSerializer(many=True, read_only=True)
 
 
 class QuizUpdateSerializer(serializers.ModelSerializer):
+    """Validate changes to a quiz's title and description."""
+
     class Meta:
+        """Define the fields that can be updated."""
+
         model = Quiz
         fields = ("title", "description")
