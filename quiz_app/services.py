@@ -5,6 +5,7 @@ import json
 import re
 
 def download_audio(url: str, tmp_filename: str) -> None:
+    """Download the best available audio from a video to the given path."""
     ydl_opts = {
         "format": "bestaudio/best",
         "outtmpl": tmp_filename,
@@ -17,6 +18,7 @@ def download_audio(url: str, tmp_filename: str) -> None:
 
 
 def transcribe_audio(audio_path: str) -> str:
+    """Transcribe a local audio file with Whisper and return the text."""
     model = whisper.load_model("turbo")
     result = model.transcribe(audio_path)
     return result["text"]
@@ -50,6 +52,7 @@ Requirements:
 
 
 def generate_quiz(transcript: str) -> dict:
+    """Generate a quiz from a transcript and return the validated dictionary."""
     prompt = f"{QUIZ_PROMPT}\n\nTranscript:\n{transcript}"
 
     with genai.Client() as client:
@@ -76,6 +79,7 @@ def generate_quiz(transcript: str) -> dict:
 
 
 def validate_quiz(quiz: object) -> None:
+    """Raise ValueError if the quiz fields, questions, or answers are invalid."""
     if not isinstance(quiz, dict):
         raise ValueError("Das Quiz muss ein JSON-Objekt sein.")
 
