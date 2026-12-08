@@ -19,15 +19,20 @@ from .serializers import LoginSerializer, RegisterSerializer
 
 
 class RegisterView(CreateAPIView):
+    """Register new users without requiring authentication."""
+
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
 
 
 class LoginView(APIView):
+    """Authenticate users and issue JWTs in HttpOnly cookies."""
+
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
+        """Validate credentials and set the access and refresh cookies."""
         serializer = LoginSerializer(data=request.data)
 
         if not serializer.is_valid():
@@ -60,10 +65,13 @@ class LoginView(APIView):
 
 
 class LogoutView(APIView):
+    """Sign out authenticated users by clearing their token cookies."""
+
     authentication_classes = [CookieJWTAuthentication]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        """Revoke a valid refresh token owned by the user and clear both cookies."""
         raw_refresh = request.COOKIES.get("refresh_token")
 
         if raw_refresh:
@@ -92,10 +100,13 @@ class LogoutView(APIView):
 
 
 class TokenRefreshView(APIView):
+    """Issue a new access token using the refresh token cookie."""
+
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
+        """Validate the refresh token and replace the access token cookie."""
         raw_refresh = request.COOKIES.get("refresh_token")
         if not raw_refresh:
             return Response(
