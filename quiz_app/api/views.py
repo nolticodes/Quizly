@@ -17,10 +17,13 @@ from .serializers import QuizCreateSerializer, QuizListSerializer, QuizSerialize
 
 
 class QuizListCreateView(APIView):
+    """List the authenticated user's quizzes and create quizzes from YouTube videos."""
+
     authentication_classes = [CookieJWTAuthentication]
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        """Generate a quiz from a video's transcript and save it with its questions."""
         serializer = QuizCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         video_url = serializer.validated_data["url"]
@@ -51,6 +54,7 @@ class QuizListCreateView(APIView):
         return Response(QuizSerializer(quiz).data, status=status.HTTP_201_CREATED)
 
     def get(self, request):
+        """Return the user's quizzes with their questions, newest first."""
         quizzes = (
             Quiz.objects.filter(owner=request.user)
             .prefetch_related("questions")
@@ -61,6 +65,8 @@ class QuizListCreateView(APIView):
 
 
 class QuizDetailView(RetrieveUpdateDestroyAPIView):
+    """Let quiz owners retrieve, partially update, or delete their quizzes."""
+
     authentication_classes = [CookieJWTAuthentication]
     permission_classes = [IsAuthenticated]
     http_method_names = ["get", "patch", "delete", "head", "options"]
@@ -68,6 +74,7 @@ class QuizDetailView(RetrieveUpdateDestroyAPIView):
     serializer_class = QuizListSerializer
 
     def get_object(self):
+        """Look up the requested quiz and raise PermissionDenied for non-owners."""
         quiz = super().get_object()
 
         if quiz.owner_id != self.request.user.pk:
@@ -76,6 +83,7 @@ class QuizDetailView(RetrieveUpdateDestroyAPIView):
         return quiz
 
     def patch(self, request, *args, **kwargs):
+        """Update the supplied title or description and return the updated quiz."""
         quiz = self.get_object()
         serializer = QuizUpdateSerializer(
             quiz,
